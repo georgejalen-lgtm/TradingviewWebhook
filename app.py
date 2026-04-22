@@ -1,30 +1,30 @@
 from flask import Flask, request, jsonify
 import requests
-import config
+import os
 import logging
 from datetime import datetime
 
 app = Flask(__name__)
 logging.basicConfig(
-    filename='trades.log',
     level=logging.INFO,
     format='%(asctime)s - %(message)s'
 )
+
+WEBHOOK_SECRET = os.environ.get('WEBHOOK_SECRET', 'mywebhooksecret123')
+LOCAL_IP = os.environ.get('LOCAL_IP', '192.168.1.37')
 
 @app.route('/webhook', methods=['POST'])
 def webhook():
     try:
         data = request.json
 
-        # Security check
-        if data.get('secret') != config.WEBHOOK_SECRET:
+        if data.get('secret') != WEBHOOK_SECRET:
             logging.warning("Unauthorized webhook attempt")
             return jsonify({"status": "unauthorized"}), 401
 
         logging.info(f"Signal received: {data}")
 
-        # Forward signal to local laptop script
-        local_url = f"http://{config.LOCAL_IP}:6000/trade"
+        local_url = f"http://{LOCAL_IP}:6000/trade"
         response = requests.post(local_url, json=data, timeout=10)
 
         return jsonify({"status": "forwarded", "local_response": response.json()}), 200
